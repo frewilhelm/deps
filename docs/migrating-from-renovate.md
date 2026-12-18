@@ -24,6 +24,8 @@ Each warning `migrate` prints is an option deps cannot express; the [table below
 
 All three share one translator, so a migrated file behaves exactly like `--renovate`. It reads every file name Renovate reads (`renovate.json(c|5)`, the same under `.github/`, `.gitlab/`, `.gitea/`, `.forgejo/`, `.renovaterc*`, the `renovate` key of `package.json`) and resolves `extends`, fetching `github>`, `gitlab>`, `gitea>`, `forgejo>` and `local>` presets; npm and URL presets are skipped with a warning.
 
+Renovate's built-in presets (`config:recommended`, `:automergeMinor`, `schedule:weekly`, …) are Renovate's code, licensed AGPL-3.0-only, so deps does not compile them into its binaries. The release archives and the deb, rpm, Arch, Alpine, Homebrew and Nix packages ship them as a separate file next to the binary ([`renovate/presets.json`](../third_party/renovate/README.md), with its AGPL license), which deps reads the first time a config extends a built-in preset, offline. A deps without that file (`go install`, a bare binary) downloads it from deps' repository at the commit or release tag it was built from, and either way only accepts the file it was built with (sha256). `DEPS_RENOVATE_PRESETS` names another copy or a mirror URL.
+
 What it reports while translating:
 
 - `warn <setting>: <msg>` — deps cannot express this; the [differences page](renovate-differences.md#what-compatibility-mode-cannot-translate) says what was dropped.

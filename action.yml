@@ -263,9 +263,19 @@ runs:
               exit 1
             fi
             bin="$tmp/deps"
+            # Renovate's built-in presets (AGPL-3.0-only), read by deps at run time from renovate/
+            # beside the binary; releases up to v0.20.0 lack them, and deps then downloads them.
+            tar -xJf "$tmp/$asset" -C "$tmp" renovate 2>/dev/null || true
           fi
           # Write next to the binary atomically; concurrent jobs on one runner share the tool cache.
           # The recorded checksum is the binary's own: the archive it came from was verified above.
+          # deps checks the presets file against the digest it was built with.
+          if [ -f "$tmp/renovate/presets.json" ]; then
+            rm -rf "$DIR/.renovate.$$"
+            cp -R "$tmp/renovate" "$DIR/.renovate.$$"
+            rm -rf "$DIR/renovate"
+            mv -f "$DIR/.renovate.$$" "$DIR/renovate"
+          fi
           install -m 0755 "$bin" "$DIR/.deps.$$"
           printf '%s  deps\n' "$(sha256sum "$DIR/.deps.$$" | cut -d' ' -f1)" > "$DIR/.deps.sha256.$$"
           mv -f "$DIR/.deps.$$" "$DIR/deps"
@@ -297,6 +307,7 @@ runs:
         DEPS_MAX_NEW_PRS: ${{ inputs.max-new-prs || env.DEPS_MAX_NEW_PRS }}
         # one file per action step (github.action is unique per step) in the job's temp dir
         DEPS_REPORT: ${{ runner.temp }}/deps-report-${{ github.action }}.json
-      run: |
+      # args is a command line written by the calling workflow; the shell must split and unquote it.
+      run: | # zizmor: ignore[template-injection]
         echo "report=$DEPS_REPORT" >> "$GITHUB_OUTPUT"
         "$BIN" ${{ inputs.args }}
